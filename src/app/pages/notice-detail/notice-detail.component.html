@@ -1,0 +1,28 @@
+<noah-table-detail-content [heading]="notice.title" [description]="referenceText" [body]="notice.body">
+  <noah-attachment-list
+    [attachments]="notice.attachments"
+    [previewMode]="previewMode"
+    (previewRequested)="openPreview($event)" />
+  @if (preview(); as file) {
+    <ng-template #previewContent let-zoom>
+      @if (file.format === 'pdf') {
+        <noah-pdf-preview [url]="file.attachment.url" />
+      } @else if (file.format === 'doc' || file.format === 'docx') {
+        <div class="noah-attachment-preview-viewport" tabindex="0" role="region" aria-label="附件內容">
+          <div class="noah-attachment-preview-page">
+            <noah-word-preview [url]="file.attachment.url" [format]="file.format" />
+          </div>
+        </div>
+      } @else if (file.format !== 'image') {
+        <noah-office-preview [url]="file.attachment.url" [fileName]="file.attachment.name" [format]="file.format" [zoom]="zoom" />
+      }
+    </ng-template>
+    <noah-attachment-preview
+      [title]="attachmentLabel(file.attachment)"
+      [url]="file.attachment.url"
+      [fileName]="file.attachment.name"
+      [previewContent]="file.format === 'image' ? null : previewContent"
+      [trigger]="file.trigger"
+      (closed)="preview.set(null)" />
+  }
+</noah-table-detail-content>

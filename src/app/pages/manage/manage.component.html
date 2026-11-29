@@ -1,5 +1,5 @@
 @if (account()?.canManage) {
-  <section class="notice-page notice-page-management">
+  <section>
     <noah-page-heading title="公告刊登管理" [breadcrumbs]="[{ label: '首頁', href: portalHome }, { label: '公告管理' }]" />
 
   <form class="notice-query u-bar-grid u-items-end u-mb-md" (submit)="search($event)">
@@ -51,13 +51,13 @@
             <td>{{ item.unit }}</td>
             <td class="status-cell"><span class="status-tag" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span></td>
             <td class="title">
-              <button [appNoticeDetailToggle]="item.title" [expanded]="opened()?.id === item.id" (toggleRequested)="openNotice(item.id)"></button>
+              <button [noahTableDetailToggle]="item.title" [expanded]="opened()?.id === item.id" (toggleRequested)="openNotice(item.id)"></button>
             </td>
             <td>{{ item.audience }}</td>
             <td><time class="u-text-secondary" [attr.datetime]="item.listedOn">{{ shownDate(item.listedOn) }}</time></td>
           </tr>
           @if (opened()?.id === item.id) {
-            <tr noahTableDetail class="notice-detail-row" [colspan]="7">
+            <tr noahTableDetail class="noah-table-detail--spacious" [colspan]="7">
               <app-notice-detail [notice]="item" />
               @if (item.status === 'withdrawn') {
                 <p class="u-mt-sm">下架時間：{{ shownDate(item.withdrawnOn ?? '') }}</p>

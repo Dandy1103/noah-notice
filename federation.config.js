@@ -5,7 +5,7 @@ module.exports = withNativeFederation({
   name: 'noah-notice',
 
   exposes: {
-    './routes': './src/app/remote.routes.ts',
+    './routes': './src/app/app.routes.ts',
   },
 
   shared: {
@@ -13,10 +13,7 @@ module.exports = withNativeFederation({
   },
 
   skip: [
-    '@file-viewer/core',
-    '@file-viewer/doc',
-    '@file-viewer/renderer-presentation',
-    '@file-viewer/renderer-spreadsheet',
+    /^@file-viewer\//,
     'mammoth',
     'pdfjs-dist',
     'rxjs/ajax',

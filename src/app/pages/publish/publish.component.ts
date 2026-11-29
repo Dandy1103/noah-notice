@@ -1,4 +1,4 @@
-import { NoahButtonComponent, NoahDialogComponent, NoahFileUploadComponent, NoahIconButtonComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSelectComponent, NoahTableComponent, NoahTableDetailComponent } from '@dandy1103/ui';
+import { NoahButtonComponent, NoahDialogComponent, NoahFileUploadComponent, NoahIconButtonComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSelectComponent, NoahTableComponent, NoahTableDetailComponent, NoahTableDetailToggleComponent } from '@dandy1103/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { createConfirmation, ToastService } from '@dandy1103/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,7 +24,6 @@ import {
 } from '../notices';
 import { NoticeStore } from '../notice-store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { NoticeDetailToggleComponent } from '../notice-detail/notice-detail-toggle.component';
 import { paginateNotices } from '../notice-pagination';
 
 const applicationConfirmations = {
@@ -36,7 +35,7 @@ const applicationConfirmations = {
 @Component({
   selector: 'app-publish',
   standalone: true,
-  imports: [NoahButtonComponent, NoahDialogComponent, NoahFileUploadComponent, NoahIconButtonComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSelectComponent, NoahTableComponent, NoahTableDetailComponent, NoticeDetailComponent, NoticeDetailToggleComponent, RouterLink],
+  imports: [NoahButtonComponent, NoahDialogComponent, NoahFileUploadComponent, NoahIconButtonComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSelectComponent, NoahTableComponent, NoahTableDetailComponent, NoticeDetailComponent, NoahTableDetailToggleComponent, RouterLink],
   templateUrl: './publish.component.html',
 })
 export class PublishComponent {

@@ -43,14 +43,14 @@
             <td>{{ kindLabel(item.kind) }}</td>
             <td>{{ item.unit }}</td>
             <td class="title">
-              <button [appNoticeDetailToggle]="item.title" [expanded]="opened()?.id === item.id" (toggleRequested)="openNotice(item.id)"></button>
+              <button [noahTableDetailToggle]="item.title" [expanded]="opened()?.id === item.id" (toggleRequested)="openNotice(item.id)"></button>
             </td>
             <td>{{ applicantLabel(item) }}</td>
             <td>{{ item.audience }}</td>
             <td><time class="u-text-secondary" [attr.datetime]="item.publishedOn">{{ shownDate(item.publishedOn) }}</time></td>
           </tr>
           @if (opened()?.id === item.id) {
-            <tr noahTableDetail class="notice-detail-row" [colspan]="6">
+            <tr noahTableDetail class="noah-table-detail--spacious" [colspan]="6">
               <app-notice-detail [notice]="item" reference="application" />
               <section class="noah-table-detail__result">
                 <h3 class="u-text-secondary">{{ item.status === 'pending' ? '審核操作' : '處理結果' }}</h3>
@@ -65,15 +65,15 @@
                         [value]="reason()"
                         [invalid]="reasonError()"
                         (input)="reason.set(fieldValue($event)); reasonError.set(false)" />
-                      <div class="notice-application-actions">
+                      <div class="u-flex u-flex-wrap u-items-center u-justify-end u-gap-sm u-ms-auto">
                         <noah-button type="button" size="small" variant="secondary" message="返回" (click)="cancelReject()" />
                         <noah-button type="button" size="small" variant="danger" message="送出退件" [disabled]="saving()" (click)="confirmReject(item.id)" />
                       </div>
                     </div>
                   } @else {
-                    <div class="notice-application-footer">
+                    <div class="u-flex u-flex-wrap u-items-center u-gap-sm">
                       <span class="status-tag" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
-                      <div class="notice-application-actions">
+                      <div class="u-flex u-flex-wrap u-items-center u-justify-end u-gap-sm u-ms-auto">
                         <noah-button type="button" size="small" variant="secondary" message="退回修改" (click)="startReject(item.id)" />
                         <noah-button type="button" size="small" message="核准上架" [disabled]="saving()" (click)="agree(item.id)" />
                       </div>

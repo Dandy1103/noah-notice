@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { signedIn } from './require-session';
+import { signedIn } from './app.routes';
 
 @Component({
   selector: 'app-root',

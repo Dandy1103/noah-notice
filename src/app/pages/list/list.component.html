@@ -1,4 +1,4 @@
-<section class="notice-page notice-page-public">
+<section>
   <noah-page-heading [title]="heading()" [breadcrumbs]="[{ label: '首頁', href: portalHome }, { label: title() }]" />
 
 <form class="notice-query u-bar-grid u-items-end u-mb-md" (submit)="search($event)">
@@ -41,13 +41,13 @@
         <tr class="is-link" [class.is-even]="isEven" [class.is-odd]="!isEven" [class.is-expanded]="opened()?.id === item.id" (click)="openNotice(item.id)">
           <td>{{ item.unit }}</td>
           <td class="title">
-            <button [appNoticeDetailToggle]="item.title" [expanded]="opened()?.id === item.id" (toggleRequested)="openNotice(item.id)"></button>
+            <button [noahTableDetailToggle]="item.title" [expanded]="opened()?.id === item.id" (toggleRequested)="openNotice(item.id)"></button>
           </td>
           <td>{{ item.audience }}</td>
           <td><time class="u-text-secondary" [attr.datetime]="item.listedOn">{{ shownDate(item.listedOn) }}</time></td>
         </tr>
         @if (opened()?.id === item.id) {
-          <tr noahTableDetail class="notice-detail-row" [colspan]="4">
+          <tr noahTableDetail class="noah-table-detail--spacious" [colspan]="4">
             <app-notice-detail [notice]="item" reference="document" />
           </tr>
         }

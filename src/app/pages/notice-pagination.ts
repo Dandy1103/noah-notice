@@ -1,7 +1,6 @@
 import { Signal, computed, signal } from '@angular/core';
-import { NoticeItem } from './notices';
-
-const PAGE_SIZE = 10;
+import { PAGE_SIZE } from '@dandy1103/common';
+import type { NoticeItem } from './notices';
 
 export function paginateNotices(notices: Signal<NoticeItem[]>) {
   const selectedPage = signal(1);

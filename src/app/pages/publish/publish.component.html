@@ -116,18 +116,18 @@
               <td>{{ item.unit }}</td>
               <td class="status-cell"><span class="status-tag" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span></td>
               <td class="title">
-                <button [appNoticeDetailToggle]="item.title" [expanded]="openedApplicationId() === item.id" (toggleRequested)="toggleApplication(item.id)"></button>
+                <button [noahTableDetailToggle]="item.title" [expanded]="openedApplicationId() === item.id" (toggleRequested)="toggleApplication(item.id)"></button>
               </td>
               <td>{{ item.audience }}</td>
               <td><time class="u-text-secondary" [attr.datetime]="item.publishedOn">{{ shownDate(item.publishedOn) }}</time></td>
               <td>{{ reviewerLabel(item) }}</td>
             </tr>
             @if (openedApplicationId() === item.id) {
-              <tr noahTableDetail class="notice-detail-row" [colspan]="7">
+              <tr noahTableDetail class="noah-table-detail--spacious" [colspan]="7">
                 <app-notice-detail [notice]="item" reference="application" />
                 <section class="noah-table-detail__result">
                   <h3 class="u-text-secondary">處理結果</h3>
-                  <div class="notice-application-footer">
+                  <div class="u-flex u-flex-wrap u-items-center u-gap-sm">
                     <div class="noah-table-detail__result-body u-flex u-flex-wrap u-items-center u-gap-sm">
                       <span class="status-tag" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
                       @if (item.status === 'draft') {
@@ -144,7 +144,7 @@
                         <p>已送出，等待審核。</p>
                       }
                     </div>
-                    <div class="notice-application-actions">
+                    <div class="u-flex u-flex-wrap u-items-center u-justify-end u-gap-sm u-ms-auto">
                       @if (item.status === 'draft' || item.status === 'rejected') {
                         @if (item.status === 'draft') {
                           <noah-button type="button" size="small" message="送審" [disabled]="saving()" (click)="askApplicationAction('submit', item)" />

@@ -1,17 +1,16 @@
-import { NoahButtonComponent, NoahDialogComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSelectComponent, NoahTableComponent, NoahTableDetailComponent } from '@dandy1103/ui';
+import { NoahButtonComponent, NoahDialogComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSelectComponent, NoahTableComponent, NoahTableDetailComponent, NoahTableDetailToggleComponent } from '@dandy1103/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { createConfirmation, ToastService } from '@dandy1103/common';
 import { kindLabel, matchesKeyword, matchesNoticeQuery, NoticeItem, shownDate, statusLabel, statusTone, uniqueNames } from '../notices';
 import { NoticeStore } from '../notice-store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { NoticeDetailToggleComponent } from '../notice-detail/notice-detail-toggle.component';
 import { paginateNotices } from '../notice-pagination';
 
 
 @Component({
   selector: 'app-manage',
   standalone: true,
-  imports: [NoahTableComponent, NoahButtonComponent, NoahDialogComponent, NoahPageHeadingComponent, NoahInputComponent, NoahSelectComponent, NoahTableDetailComponent, NoticeDetailComponent, NoticeDetailToggleComponent],
+  imports: [NoahTableComponent, NoahButtonComponent, NoahDialogComponent, NoahPageHeadingComponent, NoahInputComponent, NoahSelectComponent, NoahTableDetailComponent, NoticeDetailComponent, NoahTableDetailToggleComponent],
   templateUrl: './manage.component.html',
 })
 export class ManageComponent {

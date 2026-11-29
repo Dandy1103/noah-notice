@@ -1,16 +1,15 @@
-import { NoahButtonComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSegmentedControlComponent, NoahTableComponent, NoahTableDetailComponent } from '@dandy1103/ui';
+import { NoahButtonComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSegmentedControlComponent, NoahTableComponent, NoahTableDetailComponent, NoahTableDetailToggleComponent } from '@dandy1103/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToastService } from '@dandy1103/common';
 import { applicantLabel, kindLabel, matchesKeyword, NoticeItem, reviewerLabel, shownDate, statusLabel, statusTone } from '../notices';
 import { NoticeStore } from '../notice-store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { NoticeDetailToggleComponent } from '../notice-detail/notice-detail-toggle.component';
 import { paginateNotices } from '../notice-pagination';
 
 @Component({
   selector: 'app-review',
   standalone: true,
-  imports: [NoahTableComponent, NoahButtonComponent, NoahPageHeadingComponent, NoahSegmentedControlComponent, NoahInputComponent, NoahTableDetailComponent, NoticeDetailComponent, NoticeDetailToggleComponent],
+  imports: [NoahTableComponent, NoahButtonComponent, NoahPageHeadingComponent, NoahSegmentedControlComponent, NoahInputComponent, NoahTableDetailComponent, NoticeDetailComponent, NoahTableDetailToggleComponent],
   templateUrl: './review.component.html',
 })
 export class ReviewComponent {

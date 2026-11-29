@@ -9,6 +9,7 @@ interface Employee {
 }
 
 type NoticeView = 'default' | 'management';
+type ManagementView = 'manage' | 'reviews';
 
 @Injectable({ providedIn: 'root' })
 export class NoticeStore {
@@ -24,6 +25,8 @@ export class NoticeStore {
   private defaultReady = false;
   private managementReady = false;
   private csrfToken = '';
+  private requestedView?: ManagementView;
+  private loadSequence = 0;
 
   readonly notices = computed(() =>
     this.activeView() === 'management' ? this.managementItems() : this.defaultItems(),
@@ -36,38 +39,45 @@ export class NoticeStore {
     inject(DestroyRef).onDestroy(() => this.abortController.abort());
   }
 
-  showView(view?: 'manage' | 'reviews'): void {
+  showView(view?: ManagementView): void {
     const wanted: NoticeView = view ? 'management' : 'default';
     this.activeView.set(wanted);
   }
 
-  ensureView(view?: 'manage' | 'reviews'): Promise<boolean> {
-    const wanted: NoticeView = view ? 'management' : 'default';
-    if (this.state() === 'ready') {
-      if (wanted === 'default' && this.defaultReady) return Promise.resolve(true);
-      if (wanted === 'management' && this.managementReady) return Promise.resolve(true);
+  ensureView(view?: ManagementView): Promise<boolean> {
+    const ready = view ? this.managementReady : this.defaultReady;
+    if (this.state() === 'ready' && ready) {
+      this.requestedView = view;
+      this.loadSequence++;
+      return Promise.resolve(true);
     }
     return this.load(view);
   }
 
-  async load(view?: 'manage' | 'reviews'): Promise<boolean> {
-    const wanted: NoticeView = view ? 'management' : 'default';
-    const wasReady = this.state() === 'ready';
-    if (!wasReady) this.state.set('loading');
+  retryLoad(): Promise<boolean> {
+    return this.load(this.requestedView);
+  }
+
+  private async load(view?: ManagementView): Promise<boolean> {
+    const loadId = ++this.loadSequence;
+    this.requestedView = view;
+    if (this.state() !== 'ready') this.state.set('loading');
     try {
       const query = view ? `?view=${encodeURIComponent(view)}` : '';
-      const response = await fetch(`/api/notices${query}`, { cache: 'no-store' });
+      const response = await fetch(`/api/notices${query}`, { cache: 'no-store', signal: this.abortController.signal });
+      if (loadId !== this.loadSequence || this.abortController.signal.aborted) return false;
       if (response.status === 401) {
         this.state.set('login');
         return false;
       }
       if (response.status === 403) {
-        if (!wasReady) this.state.set('forbidden');
+        this.state.set('forbidden');
         return false;
       }
       if (!response.ok) throw new Error();
       const snapshot = await response.json() as { notices: NoticeItem[]; employee: Employee; csrfToken: string };
-      if (wanted === 'management') {
+      if (loadId !== this.loadSequence || this.abortController.signal.aborted) return false;
+      if (view) {
         this.managementItems.set(snapshot.notices);
         this.managementReady = true;
       } else {
@@ -79,7 +89,8 @@ export class NoticeStore {
       this.state.set('ready');
       return true;
     } catch {
-      if (!wasReady) this.state.set('error');
+      if (loadId !== this.loadSequence || this.abortController.signal.aborted) return false;
+      this.state.set('error');
       this.toast.showError('公告載入失敗', '請重新整理後再試一次。');
       return false;
     }
