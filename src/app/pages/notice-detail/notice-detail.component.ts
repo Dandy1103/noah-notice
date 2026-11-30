@@ -12,7 +12,8 @@ import {
   NoahWordPreviewComponent,
   type OfficePreviewFormat,
 } from '@dandy1103/ui/document-preview';
-import { attachmentLabel, type NoticeAttachment, type NoticeItem } from '../notices';
+import { attachmentLabel } from '../notice-presentation';
+import type { NoticeAttachment, NoticeItem } from '../notice.model';
 
 type DocumentFormat = 'pdf' | 'doc' | 'docx' | OfficePreviewFormat;
 type PreviewFormat = 'image' | DocumentFormat;

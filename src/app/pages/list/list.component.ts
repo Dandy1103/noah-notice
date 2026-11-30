@@ -3,10 +3,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { combineLatest } from 'rxjs';
-import { kindLabel, matchesKeyword, matchesNoticeQuery, NoticeItem, NoticeKind, shownDate, uniqueNames } from '../notices';
-import { NoticeStore } from '../notice-store';
+import { kindLabel, shownDate } from '../notice-presentation';
+import { matchesKeyword, matchesNoticeQuery, uniqueNames } from '../notice-query';
+import type { NoticeItem, NoticeKind } from '../notice.model';
+import { NoticeStore } from '../notice.store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { paginateNotices } from '../notice-pagination';
+import { createNoticePaginationState } from '../notice-pagination.state';
 
 const LIST_HEADINGS: Record<NoticeKind, string> = {
   company: '營運公告一覽',
@@ -53,16 +55,16 @@ export class ListComponent {
     return matched && matchesKeyword(item, this.filterText());
   }));
   readonly emptyText = computed(() => this.listed().length === 0 ? `目前沒有${this.title()}。` : '找不到符合的公告。');
-  readonly pagination = paginateNotices(this.notices);
+  readonly pagination = createNoticePaginationState(this.notices);
   get portalHome(): string {
     return '/portal';
   }
 
   constructor() {
-    this.store.showView();
+    this.store.setNoticeView();
     combineLatest([this.route.data, this.route.paramMap]).pipe(takeUntilDestroyed()).subscribe(([data, params]) => {
       const id = params.get('id') ?? '';
-      const item = id ? this.store.find(id) : undefined;
+      const item = id ? this.store.findNotice(id) : undefined;
       const routeKind = data['kind'] as NoticeKind | undefined;
       this.kind.set(routeKind ?? (item?.onShelf ? item.kind : 'company'));
       this.audiencePick.set('');
@@ -78,35 +80,35 @@ export class ListComponent {
     });
   }
 
-  fieldValue(event: Event): string {
+  readInputValue(event: Event): string {
     return (event.target as HTMLInputElement).value;
   }
 
-  search(event: Event): void {
+  applyNoticeSearch(event: Event): void {
     event.preventDefault();
     this.audience.set(this.audiencePick());
     this.unit.set(this.unitPick());
     this.titleQuery.set(this.titlePick().trim());
-    this.pagination.go(1);
+    this.pagination.goToPage(1);
   }
 
-  clear(): void {
+  clearNoticeSearch(): void {
     this.audiencePick.set('');
     this.unitPick.set('');
     this.titlePick.set('');
     this.audience.set('');
     this.unit.set('');
     this.titleQuery.set('');
-    this.pagination.go(1);
+    this.pagination.goToPage(1);
   }
 
-  pickFilter(event: Event): void {
-    this.filterText.set(this.fieldValue(event));
-    this.pagination.go(1);
+  updateKeywordFilter(event: Event): void {
+    this.filterText.set(this.readInputValue(event));
+    this.pagination.goToPage(1);
   }
 
-  openNotice(id: string): void {
-    const item = this.store.find(id);
+  toggleNoticeDetail(id: string): void {
+    const item = this.store.findNotice(id);
     if (!item || item.status !== 'approved') return;
     this.opened.update((opened) => opened?.id === id ? null : item);
   }

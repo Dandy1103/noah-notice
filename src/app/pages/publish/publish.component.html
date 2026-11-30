@@ -13,10 +13,10 @@
       [title]="editing() ? '修改申請' : '新增申請'"
       (closed)="closeDialog()">
       <form id="notice-application-form" class="u-form-grid u-items-start u-p-xs" (submit)="save($event)">
-        <noah-input class="u-col-span-full" label="主旨" [value]="title()" (input)="title.set(fieldValue($event))" />
+        <noah-input class="u-col-span-full" label="主旨" [value]="title()" (input)="title.set(readInputValue($event))" />
         <noah-select label="類型" [value]="kind()" [options]="kindOptions" (valueChange)="setKind($event)" />
         <noah-select label="對象" [value]="audience()" [options]="audienceOptions" (valueChange)="audience.set($event)" />
-        <noah-input class="u-col-span-full" label="內文" multiline [value]="body()" (input)="body.set(fieldValue($event))" />
+        <noah-input class="u-col-span-full" label="內文" multiline [value]="body()" (input)="body.set(readInputValue($event))" />
         <ng-template #attachmentNameEditor>
           <noah-input
             ariaLabel="附件名稱（選填）"
@@ -24,7 +24,7 @@
             autofocus
             [maxlength]="attachmentNameLimit"
             [value]="attachmentNameEdit()?.value ?? ''"
-            (input)="updateAttachmentName(fieldValue($event))"
+            (input)="updateAttachmentName(readInputValue($event))"
             (keydown.enter)="$event.preventDefault(); finishAttachmentNameEdit()"
             (keydown.escape)="$event.stopPropagation(); attachmentNameEdit.set(null)" />
         </ng-template>
@@ -87,91 +87,91 @@
     pager
     [page]="pagination.page()"
     [pageCount]="pagination.pageCount()"
-    (pageChange)="pagination.go($event); openedApplicationId.set(null)">
-      <table>
-        <colgroup>
-          <col class="u-table-span-1">
-          <col class="u-table-span-1">
-          <col class="u-table-span-1">
-          <col class="u-table-span-2">
-          <col class="u-table-span-1">
-          <col class="u-table-span-1">
-          <col class="u-table-span-2">
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">類型</th>
-            <th scope="col">公告單位</th>
-            <th scope="col">狀態</th>
-            <th scope="col">主旨</th>
-            <th scope="col">對象</th>
-            <th scope="col">送審時間</th>
-            <th scope="col">審核者</th>
+    (pageChange)="handleApplicationPageChange($event)">
+    <table>
+      <colgroup>
+        <col class="u-table-span-1">
+        <col class="u-table-span-1">
+        <col class="u-table-span-1">
+        <col class="u-table-span-2">
+        <col class="u-table-span-1">
+        <col class="u-table-span-1">
+        <col class="u-table-span-2">
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col">類型</th>
+          <th scope="col">公告單位</th>
+          <th scope="col">狀態</th>
+          <th scope="col">主旨</th>
+          <th scope="col">對象</th>
+          <th scope="col">送審時間</th>
+          <th scope="col">審核者</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of pagination.pageRows(); track item.id; let isEven = $even) {
+          <tr class="is-link" [class.is-even]="isEven" [class.is-odd]="!isEven" [class.is-expanded]="openedApplicationId() === item.id" (click)="toggleApplicationDetail(item.id)">
+            <td>{{ kindLabel(item.kind) }}</td>
+            <td>{{ item.unit }}</td>
+            <td><span class="status-tag" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span></td>
+            <td>
+              <button [noahTableDetailToggle]="item.title" [expanded]="openedApplicationId() === item.id" (toggleRequested)="toggleApplicationDetail(item.id)"></button>
+            </td>
+            <td>{{ item.audience }}</td>
+            <td><time class="u-text-secondary" [attr.datetime]="item.publishedOn">{{ shownDate(item.publishedOn) }}</time></td>
+            <td>{{ reviewerLabel(item) }}</td>
           </tr>
-        </thead>
-        <tbody>
-          @for (item of pagination.rows(); track item.id; let isEven = $even) {
-            <tr class="is-link" [class.is-even]="isEven" [class.is-odd]="!isEven" [class.is-expanded]="openedApplicationId() === item.id" (click)="toggleApplication(item.id)">
-              <td>{{ kindLabel(item.kind) }}</td>
-              <td>{{ item.unit }}</td>
-              <td class="status-cell"><span class="status-tag" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span></td>
-              <td class="title">
-                <button [noahTableDetailToggle]="item.title" [expanded]="openedApplicationId() === item.id" (toggleRequested)="toggleApplication(item.id)"></button>
-              </td>
-              <td>{{ item.audience }}</td>
-              <td><time class="u-text-secondary" [attr.datetime]="item.publishedOn">{{ shownDate(item.publishedOn) }}</time></td>
-              <td>{{ reviewerLabel(item) }}</td>
-            </tr>
-            @if (openedApplicationId() === item.id) {
-              <tr noahTableDetail class="noah-table-detail--spacious" [colspan]="7">
-                <app-notice-detail [notice]="item" reference="application" />
-                <section class="noah-table-detail__result">
-                  <h3 class="u-text-secondary">處理結果</h3>
-                  <div class="u-flex u-flex-wrap u-items-center u-gap-sm">
-                    <div class="noah-table-detail__result-body u-flex u-flex-wrap u-items-center u-gap-sm">
-                      <span class="status-tag" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
-                      @if (item.status === 'draft') {
-                        <p>尚未送出審核。</p>
-                      } @else if (item.status === 'pending') {
-                        <p>已送出，等待審核。</p>
-                      } @else if (item.status === 'rejected') {
-                        <p>退回原因：{{ item.rejectReason }}</p>
-                      } @else if (item.status === 'approved') {
-                        <p>刊登時間：{{ shownDate(item.listedOn) }}</p>
-                      } @else if (item.status === 'withdrawn') {
-                        <p>刊登 {{ shownDate(item.listedOn) }}／下架 {{ shownDate(item.withdrawnOn ?? '') }}</p>
-                      } @else {
-                        <p>已送出，等待審核。</p>
-                      }
-                    </div>
-                    <div class="u-flex u-flex-wrap u-items-center u-justify-end u-gap-sm u-ms-auto">
-                      @if (item.status === 'draft' || item.status === 'rejected') {
-                        @if (item.status === 'draft') {
-                          <noah-button type="button" size="small" message="送審" [disabled]="saving()" (click)="askApplicationAction('submit', item)" />
-                        }
-                        <noah-button type="button" size="small" [variant]="item.status === 'draft' ? 'secondary' : 'primary'" message="編輯" [disabled]="saving()" (click)="editApplication(item)" />
-                        <noah-button type="button" size="small" variant="danger" message="刪除" [disabled]="saving()" (click)="askApplicationAction('delete', item)" />
-                      } @else if (item.status === 'pending') {
-                        <noah-button type="button" size="small" variant="secondary" message="回收申請" [disabled]="saving()" (click)="askApplicationAction('recall', item)" />
-                      } @else if (item.status === 'approved') {
-                        <a class="u-text-brand u-font-semibold" [routerLink]="['/notice', kindPath(item.kind), item.id]">查看公告</a>
-                      }
-                    </div>
+          @if (openedApplicationId() === item.id) {
+            <tr noahTableDetail class="noah-table-detail--spacious" [colspan]="7">
+              <app-notice-detail [notice]="item" reference="application" />
+              <section class="noah-table-detail__result">
+                <h3 class="u-text-secondary">處理結果</h3>
+                <div class="u-flex u-flex-wrap u-items-center u-gap-sm">
+                  <div class="noah-table-detail__result-body u-flex u-flex-wrap u-items-center u-gap-sm">
+                    <span class="status-tag" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
+                    @if (item.status === 'draft') {
+                      <p>尚未送出審核。</p>
+                    } @else if (item.status === 'pending') {
+                      <p>已送出，等待審核。</p>
+                    } @else if (item.status === 'rejected') {
+                      <p>退回原因：{{ item.rejectReason }}</p>
+                    } @else if (item.status === 'approved') {
+                      <p>刊登時間：{{ shownDate(item.listedOn) }}</p>
+                    } @else if (item.status === 'withdrawn') {
+                      <p>刊登 {{ shownDate(item.listedOn) }}／下架 {{ shownDate(item.withdrawnOn ?? '') }}</p>
+                    } @else {
+                      <p>已送出，等待審核。</p>
+                    }
                   </div>
-                </section>
-              </tr>
-            }
-          }
-          @if (pagination.rows().length === 0) {
-            <tr class="is-empty">
-              <td colspan="7"><p class="u-m-0 u-text-secondary">目前沒有申請紀錄。</p></td>
+                  <div class="u-flex u-flex-wrap u-items-center u-justify-end u-gap-sm u-ms-auto">
+                    @if (item.status === 'draft' || item.status === 'rejected') {
+                      @if (item.status === 'draft') {
+                        <noah-button type="button" size="small" message="送審" [disabled]="saving()" (click)="askApplicationAction('submit', item)" />
+                      }
+                      <noah-button type="button" size="small" [variant]="item.status === 'draft' ? 'secondary' : 'primary'" message="編輯" [disabled]="saving()" (click)="editNoticeApplication(item)" />
+                      <noah-button type="button" size="small" variant="danger" message="刪除" [disabled]="saving()" (click)="askApplicationAction('delete', item)" />
+                    } @else if (item.status === 'pending') {
+                      <noah-button type="button" size="small" variant="secondary" message="回收申請" [disabled]="saving()" (click)="askApplicationAction('recall', item)" />
+                    } @else if (item.status === 'approved') {
+                      <a class="u-text-brand u-font-semibold" [routerLink]="['/notice', kindPath(item.kind), item.id]">查看公告</a>
+                    }
+                  </div>
+                </div>
+              </section>
             </tr>
-          } @else {
-            @for (blank of pagination.blanks(); track blank) {
-              <tr class="is-blank" aria-hidden="true"><td colspan="7"></td></tr>
-            }
           }
-        </tbody>
-      </table>
+        }
+        @if (pagination.pageRows().length === 0) {
+          <tr class="is-empty">
+            <td colspan="7"><p class="u-m-0 u-text-secondary">目前沒有申請紀錄。</p></td>
+          </tr>
+        } @else {
+          @for (blank of pagination.blankRows(); track blank) {
+            <tr class="is-blank" aria-hidden="true"><td colspan="7"></td></tr>
+          }
+        }
+      </tbody>
+    </table>
   </noah-table>
 }

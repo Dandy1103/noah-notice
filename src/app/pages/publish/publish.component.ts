@@ -3,10 +3,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { createConfirmation, ToastService } from '@dandy1103/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { attachmentLabel, kindLabel, reviewerLabel, shownDate, statusLabel, statusTone } from '../notice-presentation';
 import {
-  attachmentLabel,
-  kindLabel,
-  kindPath,
   NOTICE_ATTACHMENT_ACCEPT,
   NOTICE_ATTACHMENT_LIMIT,
   NOTICE_ATTACHMENT_NAME_LIMIT,
@@ -14,23 +12,23 @@ import {
   NOTICE_ATTACHMENT_URL_LIMIT,
   NOTICE_AUDIENCES,
   NOTICE_KIND_OPTIONS,
-  NoticeAttachment,
-  NoticeItem,
-  NoticeKind,
-  reviewerLabel,
-  shownDate,
-  statusLabel,
-  statusTone,
-} from '../notices';
-import { NoticeStore } from '../notice-store';
+  NOTICE_KIND_PATHS,
+} from '../notice.constants';
+import type { NoticeAttachment, NoticeItem, NoticeKind } from '../notice.model';
+import { NoticeStore } from '../notice.store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { paginateNotices } from '../notice-pagination';
+import { createNoticePaginationState } from '../notice-pagination.state';
 
-const applicationConfirmations = {
+type NoticeApplicationAction = 'submit' | 'recall' | 'delete';
+
+const NOTICE_APPLICATION_CONFIRMATIONS: Record<
+  NoticeApplicationAction,
+  { title: string; detail: string; label: string; variant: 'primary' | 'danger'; success: string }
+> = {
   submit: { title: '確認送出審核？', detail: '將送出審核。', label: '確認送審', variant: 'primary', success: '申請已送出' },
   recall: { title: '確認回收申請？', detail: '回收後將回到草稿。', label: '確認回收', variant: 'primary', success: '申請已回收' },
   delete: { title: '確認刪除申請？', detail: '刪除後無法復原。', label: '確認刪除', variant: 'danger', success: '申請已刪除' },
-} as const;
+};
 
 @Component({
   selector: 'app-publish',
@@ -54,7 +52,7 @@ export class PublishComponent {
   readonly shownDate = shownDate;
   readonly statusLabel = statusLabel;
   readonly statusTone = statusTone;
-  readonly kindPath = kindPath;
+  readonly kindPath = (kind: NoticeKind): string => NOTICE_KIND_PATHS[kind];
   readonly kindLabel = kindLabel;
   readonly reviewerLabel = reviewerLabel;
   readonly kind = signal<NoticeKind>('company');
@@ -67,8 +65,9 @@ export class PublishComponent {
   readonly confirmation = createConfirmation<{ title: string; message: string; label: string; variant: 'primary' | 'danger' }>();
   private readonly noticeId = signal(this.route.snapshot.paramMap.get('id') ?? '');
   readonly editing = computed(() => this.noticeId() !== '');
+  readonly editingId = computed(() => this.editing() ? this.noticeId() : '');
   readonly myApplications = computed(() => this.store.notices().filter((item) => item.owned));
-  readonly pagination = paginateNotices(this.myApplications);
+  readonly pagination = createNoticePaginationState(this.myApplications);
   readonly saving = this.store.saving;
   readonly missing = computed(() => this.editing() && !this.store.notices().some((item) => item.id === this.noticeId()));
   get portalHome(): string {
@@ -76,7 +75,7 @@ export class PublishComponent {
   }
 
   constructor() {
-    this.store.showView();
+    this.store.setNoticeView();
     this.fill(this.noticeId());
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const id = params.get('id') ?? '';
@@ -88,7 +87,7 @@ export class PublishComponent {
   private fill(id: string): void {
     this.attachmentRead.set(null);
     this.attachmentNameEdit.set(null);
-    const item = id ? this.store.find(id) : undefined;
+    const item = id ? this.store.findNotice(id) : undefined;
     this.kind.set(item?.kind ?? 'company');
     this.title.set(item?.title ?? '');
     this.audience.set(item?.audience ?? NOTICE_AUDIENCES[0]);
@@ -97,7 +96,7 @@ export class PublishComponent {
     this.error.set('');
   }
 
-  fieldValue(event: Event): string {
+  readInputValue(event: Event): string {
     return (event.target as HTMLInputElement).value;
   }
 
@@ -111,7 +110,7 @@ export class PublishComponent {
       this.error.set(`附件最多 ${NOTICE_ATTACHMENT_LIMIT} 個。`);
       return;
     }
-    const read = Promise.all(files.map((file) => readAttachment(file)));
+    const read = readNoticeAttachments(files);
     this.attachmentRead.set(read);
     try {
       const attachments = await read;
@@ -164,34 +163,44 @@ export class PublishComponent {
     this.mode.set('new');
   }
 
-  editApplication(item: NoticeItem): void {
+  editNoticeApplication(item: NoticeItem): void {
     if (item.status !== 'draft' && item.status !== 'rejected') return;
     this.noticeId.set(item.id);
     this.fill(item.id);
     this.mode.set('new');
   }
 
-  toggleApplication(id: string): void {
+  toggleApplicationDetail(id: string): void {
     this.openedApplicationId.update((current) => current === id ? null : id);
   }
 
-  askApplicationAction(kind: keyof typeof applicationConfirmations, item: NoticeItem): void {
-    const { title, detail, label, variant } = applicationConfirmations[kind];
+  askApplicationAction(kind: NoticeApplicationAction, item: NoticeItem): void {
+    const { title, detail, label, variant } = NOTICE_APPLICATION_CONFIRMATIONS[kind];
     this.confirmation.open(
       { title, message: `「${item.title}」${detail}`, label, variant },
-      () => this.runApplicationAction(kind, item.id),
+      () => this.executeApplicationAction(kind, item.id),
     );
   }
 
-  private async runApplicationAction(kind: keyof typeof applicationConfirmations, id: string): Promise<void> {
-    const saved = kind === 'delete' ? await this.store.deleteApplication(id) : await this.store.change(id, kind);
-    if (!saved) return;
+  handleApplicationPageChange(page: number): void {
+    this.pagination.goToPage(page);
+    this.openedApplicationId.set(null);
+  }
+
+  private async executeApplicationAction(kind: NoticeApplicationAction, id: string): Promise<void> {
+    const result = kind === 'delete'
+      ? await this.store.deleteNoticeApplication(id)
+      : await this.store.changeNoticeStatus(id, kind);
+    if (!result.success) {
+      this.toast.showError('操作失敗', result.message);
+      return;
+    }
     this.openedApplicationId.set(null);
     if (kind === 'delete') {
       if (this.noticeId() === id) this.closeDialog();
-      this.pagination.go(this.pagination.page());
+      this.pagination.goToPage(this.pagination.page());
     }
-    this.toast.showSuccess(applicationConfirmations[kind].success);
+    this.toast.showSuccess(NOTICE_APPLICATION_CONFIRMATIONS[kind].success);
   }
 
   async save(event: Event): Promise<void> {
@@ -212,18 +221,23 @@ export class PublishComponent {
     this.error.set('');
     const id = this.noticeId();
     this.mode.set('mine');
-    if (!await this.store.save(draft, id)) {
+    const result = await this.store.saveNotice(draft, id);
+    if (!result.success) {
+      this.toast.showError('操作失敗', result.message);
       this.mode.set('new');
       return;
     }
-    if (!id) this.pagination.go(1);
     this.closeDialog();
     this.toast.showSuccess('申請已儲存');
   }
 
 }
 
-function readAttachment(file: File): Promise<NoticeAttachment> {
+function readNoticeAttachments(files: File[]): Promise<NoticeAttachment[]> {
+  return Promise.all(files.map(readNoticeAttachment));
+}
+
+function readNoticeAttachment(file: File): Promise<NoticeAttachment> {
   const name = file.name.trim();
   const extension = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
   if (!name || !(NOTICE_ATTACHMENT_TYPES as readonly string[]).includes(extension)) {

@@ -1,10 +1,12 @@
 import { NoahButtonComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSegmentedControlComponent, NoahTableComponent, NoahTableDetailComponent, NoahTableDetailToggleComponent } from '@dandy1103/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToastService } from '@dandy1103/common';
-import { applicantLabel, kindLabel, matchesKeyword, NoticeItem, reviewerLabel, shownDate, statusLabel, statusTone } from '../notices';
-import { NoticeStore } from '../notice-store';
+import { applicantLabel, kindLabel, reviewerLabel, shownDate, statusLabel, statusTone } from '../notice-presentation';
+import { matchesKeyword } from '../notice-query';
+import type { NoticeItem } from '../notice.model';
+import { NoticeStore } from '../notice.store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { paginateNotices } from '../notice-pagination';
+import { createNoticePaginationState } from '../notice-pagination.state';
 
 @Component({
   selector: 'app-review',
@@ -17,7 +19,7 @@ export class ReviewComponent {
   private readonly toast = inject(ToastService);
 
   constructor() {
-    this.store.showView('reviews');
+    this.store.setNoticeView('reviews');
   }
 
   readonly kindLabel = kindLabel;
@@ -45,30 +47,30 @@ export class ReviewComponent {
     .sort(byReviewQueue));
   readonly notices = computed(() => this.applications().filter((item) => matchesKeyword(item, this.filterText())));
   readonly emptyText = computed(() => this.applications().length === 0 ? '目前沒有申請。' : '找不到符合的申請。');
-  readonly pagination = paginateNotices(this.notices);
+  readonly pagination = createNoticePaginationState(this.notices);
   get portalHome(): string {
     return '/portal';
   }
 
-  fieldValue(event: Event): string {
+  readInputValue(event: Event): string {
     return (event.target as HTMLInputElement).value;
   }
 
-  pickFilter(event: Event): void {
-    this.filterText.set(this.fieldValue(event));
-    this.pagination.go(1);
+  updateKeywordFilter(event: Event): void {
+    this.filterText.set(this.readInputValue(event));
+    this.pagination.goToPage(1);
   }
 
-  setView(view: string): void {
+  setReviewView(view: string): void {
     if (view !== 'pending' && view !== 'processed') return;
     this.view.set(view);
-    this.pagination.go(1);
+    this.pagination.goToPage(1);
     this.opened.set(null);
     this.cancelReject();
   }
 
-  openNotice(id: string): void {
-    const item = this.store.find(id);
+  toggleNoticeDetail(id: string): void {
+    const item = this.store.findNotice(id);
     if (!item) return;
     this.opened.update((opened) => opened?.id === id ? null : item);
     this.cancelReject();
@@ -96,22 +98,35 @@ export class ReviewComponent {
   }
 
   async agree(id: string): Promise<void> {
-    if (!await this.store.change(id, 'approve')) return;
+    const result = await this.store.changeNoticeStatus(id, 'approve');
+    if (!result.success) {
+      this.toast.showError('操作失敗', result.message);
+      return;
+    }
     this.closeIfOpen(id);
-    this.pagination.go(this.pagination.page());
+    this.pagination.goToPage(this.pagination.page());
     this.toast.showSuccess('審核完成');
   }
 
   async decline(id: string, reason: string): Promise<void> {
-    if (!await this.store.change(id, 'reject', reason)) return;
+    const result = await this.store.changeNoticeStatus(id, 'reject', reason);
+    if (!result.success) {
+      this.toast.showError('操作失敗', result.message);
+      return;
+    }
     this.closeIfOpen(id);
-    this.pagination.go(this.pagination.page());
+    this.pagination.goToPage(this.pagination.page());
     this.toast.showSuccess('退件完成');
   }
 
-  onPageChange(): void {
+  closeReviewDetailOnPageChange(): void {
     this.opened.set(null);
     this.cancelReject();
+  }
+
+  handleReviewPageChange(page: number): void {
+    this.pagination.goToPage(page);
+    this.closeReviewDetailOnPageChange();
   }
 
   private closeIfOpen(id: string): void {

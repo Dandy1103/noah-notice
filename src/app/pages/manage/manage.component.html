@@ -2,18 +2,18 @@
   <section>
     <noah-page-heading title="公告刊登管理" [breadcrumbs]="[{ label: '首頁', href: portalHome }, { label: '公告管理' }]" />
 
-  <form class="notice-query u-bar-grid u-items-end u-mb-md" (submit)="search($event)">
+  <form class="notice-query u-bar-grid u-items-end u-mb-md" (submit)="applyManagementSearch($event)">
     <noah-select class="u-col-span-2" label="對象" emptyLabel="全部" [value]="audiencePick()" [options]="audienceChoices()" (valueChange)="audiencePick.set($event)" />
     <noah-select class="u-col-span-2" label="單位" emptyLabel="全部" [value]="unitPick()" [options]="unitChoices()" (valueChange)="unitPick.set($event)" />
-    <noah-input class="u-col-span-2" label="主旨" placeholder="輸入主旨" [value]="titlePick()" (input)="titlePick.set(fieldValue($event))" />
+    <noah-input class="u-col-span-2" label="主旨" placeholder="輸入主旨" [value]="titlePick()" (input)="titlePick.set(readInputValue($event))" />
     <div class="u-col-span-3 u-flex u-items-center u-gap-sm">
       <noah-button class="u-flex-1" type="submit" message="搜尋" />
-      <noah-button class="u-flex-1" type="button" variant="secondary" message="清除" (click)="clear()" />
+      <noah-button class="u-flex-1" type="button" variant="secondary" message="清除" (click)="clearManagementSearch()" />
     </div>
   </form>
 
   <div class="notice-filter u-bar-grid u-mt-md u-mb-md">
-    <noah-input class="u-col-end-2" ariaLabel="篩選" placeholder="篩選關鍵字" [value]="filterText()" (input)="pickFilter($event)" />
+    <noah-input class="u-col-end-2" ariaLabel="篩選" placeholder="篩選關鍵字" [value]="filterText()" (input)="updateKeywordFilter($event)" />
   </div>
 
   <noah-table
@@ -21,7 +21,7 @@
     pager
     [page]="pagination.page()"
     [pageCount]="pagination.pageCount()"
-    (pageChange)="pagination.go($event); onPageChange()">
+    (pageChange)="handleManagementPageChange($event)">
     <table>
       <colgroup>
         <col class="u-table-span-2">
@@ -44,14 +44,14 @@
         </tr>
       </thead>
       <tbody>
-        @for (item of pagination.rows(); track item.id; let isEven = $even) {
-          <tr class="is-link" [class.is-even]="isEven" [class.is-odd]="!isEven" [class.is-expanded]="opened()?.id === item.id" (click)="openNotice(item.id)">
+        @for (item of pagination.pageRows(); track item.id; let isEven = $even) {
+          <tr class="is-link" [class.is-even]="isEven" [class.is-odd]="!isEven" [class.is-expanded]="opened()?.id === item.id" (click)="toggleNoticeDetail(item.id)">
             <td>{{ item.documentNo || '—' }}</td>
             <td>{{ kindLabel(item.kind) }}</td>
             <td>{{ item.unit }}</td>
             <td class="status-cell"><span class="status-tag" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span></td>
             <td class="title">
-              <button [noahTableDetailToggle]="item.title" [expanded]="opened()?.id === item.id" (toggleRequested)="openNotice(item.id)"></button>
+              <button [noahTableDetailToggle]="item.title" [expanded]="opened()?.id === item.id" (toggleRequested)="toggleNoticeDetail(item.id)"></button>
             </td>
             <td>{{ item.audience }}</td>
             <td><time class="u-text-secondary" [attr.datetime]="item.listedOn">{{ shownDate(item.listedOn) }}</time></td>
@@ -69,12 +69,12 @@
             </tr>
           }
         }
-        @if (pagination.rows().length === 0) {
+        @if (pagination.pageRows().length === 0) {
           <tr class="is-empty">
             <td colspan="7"><p class="u-m-0 u-text-secondary">{{ emptyText() }}</p></td>
           </tr>
         } @else {
-          @for (blank of pagination.blanks(); track blank) {
+          @for (blank of pagination.blankRows(); track blank) {
             <tr class="is-blank" aria-hidden="true"><td colspan="7"></td></tr>
           }
         }

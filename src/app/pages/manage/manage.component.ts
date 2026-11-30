@@ -1,10 +1,12 @@
 import { NoahButtonComponent, NoahDialogComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSelectComponent, NoahTableComponent, NoahTableDetailComponent, NoahTableDetailToggleComponent } from '@dandy1103/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { createConfirmation, ToastService } from '@dandy1103/common';
-import { kindLabel, matchesKeyword, matchesNoticeQuery, NoticeItem, shownDate, statusLabel, statusTone, uniqueNames } from '../notices';
-import { NoticeStore } from '../notice-store';
+import { kindLabel, shownDate, statusLabel, statusTone } from '../notice-presentation';
+import { matchesKeyword, matchesNoticeQuery, uniqueNames } from '../notice-query';
+import type { NoticeItem } from '../notice.model';
+import { NoticeStore } from '../notice.store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { paginateNotices } from '../notice-pagination';
+import { createNoticePaginationState } from '../notice-pagination.state';
 
 
 @Component({
@@ -18,7 +20,7 @@ export class ManageComponent {
   private readonly toast = inject(ToastService);
 
   constructor() {
-    this.store.showView('manage');
+    this.store.setNoticeView('manage');
   }
 
   readonly kindLabel = kindLabel;
@@ -50,43 +52,43 @@ export class ManageComponent {
     return matched && matchesKeyword(item, this.filterText());
   }));
   readonly emptyText = computed(() => this.listed().length === 0 ? '目前沒有公告。' : '找不到符合的公告。');
-  readonly pagination = paginateNotices(this.notices);
+  readonly pagination = createNoticePaginationState(this.notices);
   get portalHome(): string {
     return '/portal';
   }
 
-  fieldValue(event: Event): string {
+  readInputValue(event: Event): string {
     return (event.target as HTMLInputElement).value;
   }
 
-  search(event: Event): void {
+  applyManagementSearch(event: Event): void {
     event.preventDefault();
     this.audience.set(this.audiencePick());
     this.unit.set(this.unitPick());
     this.titleQuery.set(this.titlePick().trim());
-    this.pagination.go(1);
+    this.pagination.goToPage(1);
     this.confirmation.cancel();
   }
 
-  clear(): void {
+  clearManagementSearch(): void {
     this.audiencePick.set('');
     this.unitPick.set('');
     this.titlePick.set('');
     this.audience.set('');
     this.unit.set('');
     this.titleQuery.set('');
-    this.pagination.go(1);
+    this.pagination.goToPage(1);
     this.confirmation.cancel();
   }
 
-  pickFilter(event: Event): void {
-    this.filterText.set(this.fieldValue(event));
-    this.pagination.go(1);
+  updateKeywordFilter(event: Event): void {
+    this.filterText.set(this.readInputValue(event));
+    this.pagination.goToPage(1);
     this.confirmation.cancel();
   }
 
-  openNotice(id: string): void {
-    const item = this.store.find(id);
+  toggleNoticeDetail(id: string): void {
+    const item = this.store.findNotice(id);
     if (item) this.opened.update((opened) => opened?.id === id ? null : item);
   }
 
@@ -95,11 +97,20 @@ export class ManageComponent {
   }
 
   private async withdraw(id: string): Promise<void> {
-    if (!await this.store.change(id, 'withdraw')) return;
+    const result = await this.store.changeNoticeStatus(id, 'withdraw');
+    if (!result.success) {
+      this.toast.showError('操作失敗', result.message);
+      return;
+    }
     this.toast.showSuccess('下架成功');
   }
 
-  onPageChange(): void {
+  closeNoticeDetailOnPageChange(): void {
     this.confirmation.cancel();
+  }
+
+  handleManagementPageChange(page: number): void {
+    this.pagination.goToPage(page);
+    this.closeNoticeDetailOnPageChange();
   }
 }
