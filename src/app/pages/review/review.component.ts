@@ -1,12 +1,12 @@
 import { NoahButtonComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSegmentedControlComponent, NoahTableComponent, NoahTableDetailComponent, NoahTableDetailToggleComponent } from '@dandy1103/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToastService } from '@dandy1103/common';
-import { applicantLabel, kindLabel, reviewerLabel, shownDate, statusLabel, statusTone } from '../notice-presentation';
-import { matchesKeyword } from '../notice-query';
-import type { NoticeItem } from '../notice.model';
-import { NoticeStore } from '../notice.store';
+import { applicantLabel, kindLabel, reviewerLabel, shownDate, statusLabel, statusTone } from '../../core/notice-presentation';
+import { matchesKeyword } from '../../core/notice-query';
+import type { NoticeItem } from '../../core/notice.model';
+import { NoticeStore } from '../../core/notice.store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { createNoticePaginationState } from '../notice-pagination.state';
+import { createNoticePaginationState } from '../../core/notice-pagination.state';
 
 @Component({
   selector: 'app-review',

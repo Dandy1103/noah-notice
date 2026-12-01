@@ -2,12 +2,12 @@ import { inject } from '@angular/core';
 import type { ResolveFn, Routes } from '@angular/router';
 import { createNoahRemoteRoutes } from '@dandy1103/ui';
 import { createSessionCheck, sendToLogin } from '@dandy1103/common';
-import { NoticeStore } from './pages/notice.store';
+import { NoticeStore } from './core/notice.store';
 import { ListComponent } from './pages/list/list.component';
 import { ManageComponent } from './pages/manage/manage.component';
 import { PublishComponent } from './pages/publish/publish.component';
 import { ReviewComponent } from './pages/review/review.component';
-import type { NoticeManagementView } from './pages/notice-api.service';
+import type { NoticeManagementView } from './core/notice-api.service';
 
 export const signedIn = createSessionCheck({ reuseResult: true, redirectOnNetworkError: true });
 

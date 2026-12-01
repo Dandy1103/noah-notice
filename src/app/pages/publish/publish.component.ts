@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { createConfirmation, ToastService } from '@dandy1103/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { attachmentLabel, kindLabel, reviewerLabel, shownDate, statusLabel, statusTone } from '../notice-presentation';
+import { attachmentLabel, kindLabel, reviewerLabel, shownDate, statusLabel, statusTone } from '../../core/notice-presentation';
 import {
   NOTICE_ATTACHMENT_ACCEPT,
   NOTICE_ATTACHMENT_LIMIT,
@@ -13,11 +13,11 @@ import {
   NOTICE_AUDIENCES,
   NOTICE_KIND_OPTIONS,
   NOTICE_KIND_PATHS,
-} from '../notice.constants';
-import type { NoticeAttachment, NoticeItem, NoticeKind } from '../notice.model';
-import { NoticeStore } from '../notice.store';
+} from '../../core/notice.constants';
+import type { NoticeAttachment, NoticeItem, NoticeKind } from '../../core/notice.model';
+import { NoticeStore } from '../../core/notice.store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { createNoticePaginationState } from '../notice-pagination.state';
+import { createNoticePaginationState } from '../../core/notice-pagination.state';
 
 type NoticeApplicationAction = 'submit' | 'recall' | 'delete';
 

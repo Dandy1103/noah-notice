@@ -3,12 +3,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { combineLatest } from 'rxjs';
-import { kindLabel, shownDate } from '../notice-presentation';
-import { matchesKeyword, matchesNoticeQuery, uniqueNames } from '../notice-query';
-import type { NoticeItem, NoticeKind } from '../notice.model';
-import { NoticeStore } from '../notice.store';
+import { kindLabel, shownDate } from '../../core/notice-presentation';
+import { matchesKeyword, matchesNoticeQuery, uniqueNames } from '../../core/notice-query';
+import type { NoticeItem, NoticeKind } from '../../core/notice.model';
+import { NoticeStore } from '../../core/notice.store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { createNoticePaginationState } from '../notice-pagination.state';
+import { createNoticePaginationState } from '../../core/notice-pagination.state';
 
 const LIST_HEADINGS: Record<NoticeKind, string> = {
   company: '營運公告一覽',

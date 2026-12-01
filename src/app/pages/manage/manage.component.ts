@@ -1,12 +1,12 @@
 import { NoahButtonComponent, NoahDialogComponent, NoahInputComponent, NoahPageHeadingComponent, NoahSelectComponent, NoahTableComponent, NoahTableDetailComponent, NoahTableDetailToggleComponent } from '@dandy1103/ui';
 import { Component, computed, inject, signal } from '@angular/core';
 import { createConfirmation, ToastService } from '@dandy1103/common';
-import { kindLabel, shownDate, statusLabel, statusTone } from '../notice-presentation';
-import { matchesKeyword, matchesNoticeQuery, uniqueNames } from '../notice-query';
-import type { NoticeItem } from '../notice.model';
-import { NoticeStore } from '../notice.store';
+import { kindLabel, shownDate, statusLabel, statusTone } from '../../core/notice-presentation';
+import { matchesKeyword, matchesNoticeQuery, uniqueNames } from '../../core/notice-query';
+import type { NoticeItem } from '../../core/notice.model';
+import { NoticeStore } from '../../core/notice.store';
 import { NoticeDetailComponent } from '../notice-detail/notice-detail.component';
-import { createNoticePaginationState } from '../notice-pagination.state';
+import { createNoticePaginationState } from '../../core/notice-pagination.state';
 
 
 @Component({
